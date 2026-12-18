@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 380" width="1080" height="380" font-family="Arial, Microsoft YaHei, PingFang SC, sans-serif">
+<title>Paper reading workflow</title>
+<rect width="1080" height="380" rx="14" fill="#f6f5ef"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#52777c"/></marker></defs>
+<g stroke="#52777c" fill="none" stroke-width="2.6">
+<path d="M269 190H306M306 61V319M774 61V319"/>
+<path d="M774 190H809" marker-end="url(#a)"/>
+<path d="M306 61h32" marker-end="url(#a)"/><path d="M738 61H774"/>
+<path d="M306 147h32" marker-end="url(#a)"/><path d="M738 147H774"/>
+<path d="M306 233h32" marker-end="url(#a)"/><path d="M738 233H774"/>
+<path d="M306 319h32" marker-end="url(#a)"/><path d="M738 319H774"/>
+</g>
+<rect x="22" y="113" width="248" height="154" rx="12" fill="#153747"/>
+<rect x="810" y="113" width="248" height="154" rx="12" fill="#086c61"/>
+<text x="146" y="163" font-size="25" fill="white" font-weight="700" text-anchor="middle">Check the paper</text><text x="146" y="202" font-size="20" fill="#e1f2ee" font-weight="400" text-anchor="middle">Version and history</text><text x="146" y="232" font-size="20" fill="#e1f2ee" font-weight="400" text-anchor="middle">Score and reading plan</text>
+<text x="934" y="163" font-size="25" fill="white" font-weight="700" text-anchor="middle">Discuss</text><text x="934" y="202" font-size="20" fill="#e1f2ee" font-weight="400" text-anchor="middle">Test a claim</text><text x="934" y="232" font-size="20" fill="#e1f2ee" font-weight="400" text-anchor="middle">Explore new ideas</text>
+<rect x="342" y="27" width="396" height="68" rx="9" fill="white" stroke="#b9cfce"/><path d="M526 46v30" stroke="#b9cfce"/><text x="434" y="69" font-size="22" fill="#086c61" font-weight="700" text-anchor="middle">Chat overview</text><text x="632" y="68" font-size="20" fill="#183846" font-weight="400" text-anchor="middle">No files</text>
+<rect x="342" y="113" width="396" height="68" rx="9" fill="white" stroke="#b9cfce"/><path d="M526 132v30" stroke="#b9cfce"/><text x="434" y="155" font-size="22" fill="#086c61" font-weight="700" text-anchor="middle">Short report</text><text x="632" y="154" font-size="20" fill="#183846" font-weight="400" text-anchor="middle">Markdown + PDF</text>
+<rect x="342" y="199" width="396" height="68" rx="9" fill="white" stroke="#b9cfce"/><path d="M526 218v30" stroke="#b9cfce"/><text x="434" y="241" font-size="22" fill="#086c61" font-weight="700" text-anchor="middle">Deep report</text><text x="632" y="240" font-size="20" fill="#183846" font-weight="400" text-anchor="middle">Report + poster</text>
+<rect x="342" y="285" width="396" height="68" rx="9" fill="white" stroke="#b9cfce"/><path d="M526 304v30" stroke="#b9cfce"/><text x="434" y="327" font-size="22" fill="#086c61" font-weight="700" text-anchor="middle">Read first</text><text x="632" y="326" font-size="20" fill="#183846" font-weight="400" text-anchor="middle">Ask as you go</text>
+</svg>

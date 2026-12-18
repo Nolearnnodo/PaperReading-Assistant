@@ -1,0 +1,28 @@
+{
+  "type": "bars",
+  "title": "注意力头越多，翻译效果越好吗？",
+  "source": "Vaswani et al. (2017) · Attention Is All You Need · Table 3, base + (A) · EN–DE, newstest2013",
+  "unit": " BLEU",
+  "items": [
+    [
+      "1 个头",
+      "24.9"
+    ],
+    [
+      "4 个头",
+      "25.5"
+    ],
+    [
+      "8 个头",
+      "25.8"
+    ],
+    [
+      "16 个头",
+      "25.8"
+    ],
+    [
+      "32 个头",
+      "25.4"
+    ]
+  ]
+}
