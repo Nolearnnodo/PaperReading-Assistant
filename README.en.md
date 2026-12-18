@@ -61,7 +61,7 @@ The first command installs Pillow. The second checks fonts, Poppler and XeLaTeX.
 
 ## Workflow
 
-![Check the paper, choose a conversational overview, a short report, a deep report or independent reading, then discuss the evidence.](docs/images/workflow-en.svg)
+![Assess a new paper, request a report directly or resume a previous reading. Choose a chat overview, a short report, an in-depth report or independent reading. Discuss, pause or revise as needed. Confirm completion to record applicable ratings and get a Zotero note.](docs/images/workflow-en.svg)
 
 When you send a new paper without further instructions, the agent assesses it and waits. Request a specific report in the first message to go straight to that format. For returning papers, the agent checks the version and available records first.
 
