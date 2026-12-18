@@ -1,0 +1,4 @@
+interface:
+  display_name: "PaperReading Assistant"
+  short_description: "论文评估、快读精读、自读答疑、科研讨论、跨会话续读、个人配置与阅读回顾"
+  default_prompt: "请用 $paper-reading 评估这篇 PDF，给出读法建议后等我选择。"

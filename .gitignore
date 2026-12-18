@@ -1,0 +1,13 @@
+# Local reader settings and Python caches
+.local/
+Reader_Profile.md
+__pycache__/
+
+dist/
+
+# Local reading outputs and environments
+.venv/
+Discussion_Draft.md
+Score.md
+Research_Ideas.md
+*.pdf

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一次反馈值得多少次尝试？</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ef;color:#162f40;font:18px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1360px;margin:auto;padding:4vw}header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{border-bottom:2px solid;padding-bottom:14px;font-size:15px;letter-spacing:.1em}
+h1{font-size:clamp(32px,4.4vw,70px);letter-spacing:-.045em;line-height:1.18;margin:.6em 0 .25em}
+p{margin:.5em 0 1.5em}section{display:grid;grid-template-columns:1.15fr 1fr;gap:4vw}
+figure{margin:0;border-top:1px solid #97a9a8;padding:16px 0}figcaption{font-weight:bold}
+svg{width:100%;display:block;color:#162f40}text{font:18px system-ui,"Microsoft YaHei",sans-serif;fill:currentColor}
+footer{background:#163644;color:white;padding:20px 26px}b{color:#086c61}footer strong{color:#a8efcf;white-space:nowrap}
+small{display:block;margin-top:16px;color:#536773}@media(max-width:800px){section{display:block}header,footer{flex-wrap:wrap}}
+</style>
+<main>
+<header><b>PaperReading Assistant / 方法比较</b><span>教学演示 · 全部数据为虚构</span></header>
+<h1>一次反馈值得多少次尝试？</h1>
+<p>两次作答，十道题。带反馈的策略多解出两题，但我们还不知道获取反馈的费用。</p>
+<section>
+<figure><figcaption>01　同一个起点，两种第二次尝试</figcaption>
+<svg viewBox="0 0 568 300" role="img" aria-label="第一次作答后，上路独立重试，下路获得对错反馈再修订，两路均最多作答两次。">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#536773"/></marker></defs>
+<g fill="none" stroke="#536773" stroke-width="2.6" marker-end="url(#arr)">
+<path d="M136 143H166V72H405"/><path d="M136 143H166V214H211"/><path d="M358 214H405"/></g>
+<rect x="4" y="112" width="132" height="62" rx="8" fill="#d9e3ea"/>
+<rect x="410" y="40" width="150" height="64" rx="8" fill="#d9e3ea"/>
+<rect x="215" y="182" width="143" height="64" rx="8" fill="#f5d9ae"/>
+<rect x="410" y="182" width="150" height="64" rx="8" fill="#b9e1d4"/>
+<g text-anchor="middle"><text x="70" y="150">首次作答</text><text x="485" y="79">独立重试</text>
+<text x="287" y="55">无提示</text><text x="286" y="221">对错反馈</text><text x="485" y="221">修订答案</text>
+<text x="286" y="277" style="fill:#925819">费用未知</text></g></svg></figure>
+<figure><figcaption>02　解出题数 / 共 10 题</figcaption>
+<svg viewBox="0 0 480 300" role="img" aria-label="独立重试解出四题，反馈修订解出六题，共十题。">
+<g stroke="#cccfc8" stroke-dasharray="3 4"><path d="M48 30V249 M238 30V249 M428 30V249"/></g>
+<text x="48" y="55">独立重试</text><rect x="48" y="67" width="152" height="45" fill="#3c617f"/><text x="213" y="96">4</text>
+<text x="48" y="165">反馈修订</text><rect x="48" y="177" width="228" height="45" fill="#0b7969"/><text x="289" y="206">6</text>
+<path d="M48 249H428" stroke="#536773"/><g text-anchor="middle"><text x="48" y="276">0</text><text x="238" y="276">5</text><text x="428" y="276">10</text></g></svg></figure>
+</section>
+<footer><strong>下一项对照</strong><span>把反馈费用计入总预算，给独立重试同样的费用，再比较两组能解出多少题。</span></footer>
+<small>来源　配套教学报告中的构造案例。两图由代码绘制，不代表真实研究发现。</small></main></html>
