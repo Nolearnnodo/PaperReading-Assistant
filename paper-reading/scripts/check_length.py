@@ -1,5 +1,6 @@
 """Check one response from a UTF-8 file or stdin without storing its contents."""
 import argparse
+from datetime import date
 import re
 from pathlib import Path
 import sys
@@ -24,7 +25,28 @@ def split_navigation(text):
     return text[:m.start()].rstrip(), note
 
 
+NOTE_HEADER = re.compile(
+    r"\S(?:[^\r\n]*\S)? 发表刊物：\S(?:[^\r\n]*\S)? (?:[1-9][0-9]{3}|未核实|未提供) "
+    r"阅读日期：([0-9]{4}-[0-9]{2}-[0-9]{2}|未提供|未核实) "
+    r"个人打分：(?:[1-5]|未提供)->(?:[1-5]|未提供)"
+)
+
+
 def measure(text, mode="skim"):
+    if mode == "note":
+        lines = text.lstrip("\ufeff").splitlines()
+        if len(lines) != 2:
+            return 0, False
+        header, text = lines
+        match = NOTE_HEADER.fullmatch(header)
+        if (not match or any(header.count(label) != 1 for label in ("发表刊物：", "阅读日期：", "个人打分："))
+                or re.search(r"个人打分|个人评分|读前分|读后分|[1-5]\s*->\s*[1-5]", text)):
+            return len("".join(text.split())), False
+        if match[1][0].isdigit():
+            try:
+                date.fromisoformat(match[1])
+            except ValueError:
+                return len("".join(text.split())), False
     if mode == "skim":
         text, guide = split_navigation(text)
         if guide == "":

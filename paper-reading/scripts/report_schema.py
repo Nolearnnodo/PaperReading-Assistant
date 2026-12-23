@@ -14,7 +14,7 @@ SCREENSHOT = re.compile(r"原文截图（PDF 第 ([1-9]\d*) 页(?:，[^）]+)?�
 EMPTY_REF = "未核实到可列出的相关工作。"
 
 
-REQUIRED = {
+LEGACY_REQUIRED = {
     "3.1": ("实验目的", "数据集与任务", "对比基线", "模型规模与训练配置", "训练成本与硬件"),
     "3.2": ("主要实验结果",),
     "3.3": ("泛化与鲁棒性",),
@@ -23,29 +23,82 @@ REQUIRED = {
 }
 
 
-def sections(kind):
+# Each evidence section has a heading and the questions that must be answered.
+# Optional facts (e.g. GPU hours) are not mandatory fields.
+EVIDENCE = {
+    "Methodology": ("实验设计与结果分析",
+        ("Setup and Controls｜实验设置与对照", "实验目的", "数据集与任务", "对比基线"),
+        ("Main Results｜主要实验结果", "主要实验结果"),
+        ("Ablations and Checks｜消融与补充验证", "验证范围"), "实验公平性"),
+    "Survey": ("文献覆盖与综合分析",
+        ("Literature Coverage｜文献覆盖与证据来源", "文献范围", "证据来源"),
+        ("Synthesis｜综合研究发现", "综合发现"),
+        ("Disagreements and Gaps｜研究分歧与证据缺口", "证据缺口"), "选文偏差"),
+    "Benchmark": ("评测设计与能力分析",
+        ("Evaluation Protocol｜评测协议与参评对象", "评测协议", "参评对象"),
+        ("Evaluation Results｜主要评测结果", "评测结果"),
+        ("Validity and Limits｜评测有效性与局限", "评测局限"), "评测可比性"),
+    "Dataset": ("数据质量与应用验证",
+        ("Distribution and Quality Control｜数据分布与质量控制", "数据分布", "质量控制"),
+        ("Quality and Utility｜数据质量与应用效果", "质量证据"),
+        ("Bias and Scope｜偏差与适用边界", "适用边界"), "数据代表性"),
+    "System": ("系统验证与性能分析",
+        ("Deployment and Workload｜部署环境与工作负载", "部署环境", "工作负载"),
+        ("Performance and Cost｜系统性能与资源开销", "性能与开销"),
+        ("Scaling and Reliability｜扩展性与可靠性", "运行边界"), "负载可比性"),
+    "Theory": ("理论结果与证明分析",
+        ("Assumptions｜基本假设与成立条件", "基本假设", "成立条件"),
+        ("Theorem and Proof｜核心定理与证明思路", "理论结论", "证明思路"),
+        ("Limits and Counterexamples｜理论边界与反例", "理论边界"), "假设适用性"),
+    "Empirical Study": ("研究设计与实证发现",
+        ("Design and Controls｜研究对象与变量控制", "研究对象", "变量控制"),
+        ("Findings｜主要实证发现", "实证发现"),
+        ("Robustness and Confounding｜稳健性与混杂因素", "混杂因素"), "推断有效性"),
+    "Position Paper": ("论据与观点分析",
+        ("Supporting Evidence｜核心论据与证据来源", "核心论据", "证据来源"),
+        ("Argument and Conclusions｜主要论证与结论", "论证与结论"),
+        ("Counterarguments｜反方观点与争议", "争议边界"), "论证充分性"),
+}
+
+
+def requirements(kind):
+    spec = EVIDENCE[kind.split("（")[0]]
+    return {**{f"3.{n}": spec[n][1:] for n in range(1, 4)},
+            "4.3": (spec[4],), "4.4": ("研究假设", "验证方案")}
+
+
+def sections(kind, *, symbols=False, legacy=False):
     labels = dict(templates()[kind])
+    titles = list(MAIN)
     sub = [[], ["Background｜研究背景", "Motivation｜研究动机", labels["1.2"]],
-           [labels[f"2.{i}"] for i in range(1, 6)] + ["Mathematical Formulation｜数学表达与符号对照"],
+           [labels[f"2.{i}"] for i in range(1, 6)],
            [labels["3.1"], labels["3.2"], "Additional Findings｜非主要实验成果"],
            ["Strengths｜主要优势", "Limitations｜论文局限", labels["4.1"], labels["4.2"]], [], []]
-    for i, title in enumerate(MAIN):
+    if symbols or legacy:
+        sub[2].append("Mathematical Formulation｜数学表达与符号对照")
+    if not legacy:
+        spec = EVIDENCE[kind.split("（")[0]]
+        titles[3] = spec[0]
+        sub[3] = [part[0] for part in spec[1:4]]
+        sub[4][2] = "Critical Assessment｜" + spec[4]
+    for i, title in enumerate(titles):
         yield f"## {i}. {title}"
         for j, label in enumerate(sub[i], 1):
             yield f"### {i}.{j} {label}"
 
 
-def outline(kind):
+def outline(kind, *, symbols=False):
+    required = requirements(kind)
     out = ["# {论文原题}"]
-    for h in sections(kind):
+    for h in sections(kind, symbols=symbols):
         out.append(h)
         if h.startswith("## 0."):
             values = {"论文类型": kind, "报告生成日期": date.today().isoformat(),
                       "论文阅读日期": "未提供", "预计阅读用时": "8–10 分钟"}
             out.append("| 项目 | 内容 |\n| --- | --- |\n" + "\n".join(
                 f"| {name} | {values.get(name, '{待填}')} |" for name in FIELDS))
-        elif h.split()[1] in REQUIRED:
-            out.extend(f"**{label}**　{{待填}}" for label in REQUIRED[h.split()[1]])
+        elif h.split()[1] in required:
+            out.extend(f"**{label}**　{{待填}}" for label in required[h.split()[1]])
         elif h.startswith("### 2.2 "):
             out += ["{待填}", "![原文截图（PDF 第 1 页，{待填}）。{待填}](assets/source.png)"]
         elif h.startswith("### 2.6"):
@@ -154,20 +207,24 @@ def validate(text):
     if kind not in templates():
         raise ValueError("论文类型使用分类模板全称，次类型用全角分号分隔")
     heads = [x for tag,x in data if tag == "heading"]
-    expected = list(sections(kind))
+    legacy = "### 3.3 Additional Findings｜非主要实验成果" in heads
+    required = LEGACY_REQUIRED if legacy else requirements(kind)
+    has_math = any(h.startswith("### 2.6 ") for h in heads)
+    expected = list(sections(kind, symbols=has_math, legacy=legacy))
     discussion = "## 6. 阅读讨论与科研思考"
     refs_heading = expected[-1]
     if discussion in heads:
         refs_heading = "## 7. 参考资料"
         expected[-1:] = [discussion, refs_heading]
         notes = text.split(discussion, 1)[1].split(refs_heading, 1)[0]
-        if not 1 <= len("".join(notes.split())) <= 1500:
-            raise ValueError("快读讨论另计 1–1500 字")
+        if not notes.strip():
+            raise ValueError("快读讨论不能为空")
     if heads[1:] != expected:
         raise ValueError("章节标题或顺序与模板不一致，请用 template 查看")
     h, refs, symbols = "", [], False
     has_screenshot = False
-    found = {key: [] for key in REQUIRED}
+    found = {key: [] for key in required}
+    survey_sources = set()
     for i,(tag,x) in enumerate(data):
         if tag == "heading":
             h = x
@@ -179,11 +236,17 @@ def validate(text):
             if not SCREENSHOT.fullmatch(x[0]) or not x[1].endswith(".png"):
                 raise ValueError("请使用 ![原文截图（PDF 第 2 页，Figure 1）。中文解读](assets/source.png)")
             has_screenshot = True
-        elif tag == "text" and h.startswith("### ") and h.split()[1] in REQUIRED:
+        elif tag == "text" and h.startswith("### ") and h.split()[1] in required:
             key = h.split()[1]
-            for label in REQUIRED[key]:
+            if not legacy and kind.startswith("Survey") and key == "3.2":
+                extra = re.match(r"^(?:- )?\*\*(作者实测|被引研究)\*\*(.*)$", x)
+                if extra:
+                    if not extra[2].strip(" ：:　"):
+                        raise ValueError("3.2 缺少内容：" + extra[1])
+                    survey_sources.add(extra[1])
+            for label in required[key]:
                 match = re.fullmatch(r"(?:- )?\*\*" + label + r"\*\*[\s：:]*([^\s：:].*)", x)
-                if match:
+                if match and (legacy or match[1].strip("。 .") not in ("", "不适用", "未披露", "未核实", "无")):
                     found[key].append(label)
         elif tag == "table" and h.startswith("### 2.6") and x[0][:2] == ["符号", "含义"]:
             symbols = all(row[0] and row[1] for row in x[1:])
@@ -191,15 +254,17 @@ def validate(text):
             if tag != "text":
                 raise ValueError("每条参考资料单独一行")
             refs.append(x)
-    for key, labels in REQUIRED.items():
+    if "作者实测" in survey_sources and "被引研究" not in survey_sources:
+        raise ValueError("3.2 综述含作者实测时须另列被引研究，区分来源")
+    for key, labels in required.items():
         missing = [s for s in labels if s not in found[key]]
         if missing:
             raise ValueError(f"{key} 缺少必填项或内容：" + "、".join(missing))
-    if tuple(found["4.4"]) not in (REQUIRED["4.4"], REQUIRED["4.4"] * 2):
+    if tuple(found["4.4"]) not in (required["4.4"], required["4.4"] * 2):
         raise ValueError("4.4 需要 1–2 组研究假设及验证方案")
     if not has_screenshot:
         raise ValueError("正文须嵌入至少一张原文截图，请先用 crop 从论文 PDF 裁图")
-    if not symbols:
+    if has_math and not symbols:
         raise ValueError("2.6 需要符号与含义对照表")
     if refs != [EMPTY_REF]:
         if len(refs) != len(set(refs)):
@@ -212,7 +277,4 @@ def validate(text):
                 raise ValueError("参考资料须有有效论文链接和关联说明")
             if len(re.findall(r"[。！？]+", line.removeprefix("- ")[m.end():])) > 2:
                 raise ValueError("关联说明限 1–2 句")
-    count = measure(text)
-    if not 3000 <= count <= 5000:
-        raise ValueError(f"正文 {count} 字，须为 3000–5000 字")
-    return count
+    return measure(text)

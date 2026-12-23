@@ -12,6 +12,15 @@
 | 暂存与重读 | 保存这次的待解决问题和科研想法。下次可提供原文和草稿路径。 |
 | 阅读结束 | 没有其他问题了，最终给 4 分，这篇结束。 |
 
+## v1.1 报告验收与短记
+
+只询问论文价值时，信息表后会有一句 TL;DR。明确要报告时，同轮完成内部评估，直接进入相应报告流程。首次生成、覆盖和升级的确认规则不变。
+
+- 快读正文第 1–5 部分目标 4–6 页，最多 8 页。综述会说明选文范围、综合发现和证据缺口。`python scripts/quick_report.py template Survey draft.md` 可查看模板，确需数学说明时加 `--symbols`。
+- 精读正文第 1–6 章目标 12–15 页，最多 20 页。5.6 按主张逐项说明证据、判断和缺口。两种报告的字数只作统计。
+- `check` 可在导出前检查内容结构、查看各章图表规模。仅 `build` 和 `update` 输出实测正文起止页、正文页数、整份页数。超限先合并重复与次要内容，再导出。
+- 结束全篇后，短记第一行按“论文简称 发表刊物：刊会简称 年份 阅读日期：YYYY-MM-DD 个人打分：读前分->读后分”排列，第二行正文最多 300 个非空白字符。缺失的个人分写“未提供”。仅供复制，不自动写入 Zotero。
+
 ## 命令索引
 
 先进入 paper-reading 目录。下表中的命令行工具可追加 --help，子命令也可独立查看帮助。参数路径中的空格需加引号。修改、升级、保存与清理的授权仅来自当前用户，不能从档案中推断。
@@ -20,7 +29,7 @@
 | --- | --- |
 | `python scripts/check_env.py` | 检查导出依赖 |
 | `python scripts/check_structure.py draft.md` | 检查对话式快读结构 |
-| `python scripts/check_length.py skim draft.md` | 检查快读字数，短记改为 note |
+| `python scripts/check_length.py skim draft.md` | 检查对话式快读字数，检查两行短记时将 skim 改为 note |
 | `python scripts/quick_report.py` | [快读](../paper-reading/references/quick-report.md)的 template、crop、check、build、update |
 | `python scripts/deep_report.py` | [精读](../paper-reading/references/deep-report.md)的相同子命令和海报配置 |
 | `python scripts/draw_figure.py` | [科研绘图](../paper-reading/references/visuals.md)，生成步骤图或条形图 |

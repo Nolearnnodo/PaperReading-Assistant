@@ -6,6 +6,8 @@ PaperReading Assistant is a skill for AI agents such as Codex. It helps you deci
 
 I built the skill around three questions I ask when reading a paper. **How much time should I spend on it? Which results support the authors’ claims? What experiment would I run next?** You can start with any of the three.
 
+[What’s new in v1.1](CHANGELOG.md) · Reports use page limits, short reports adapt to eight paper types, and Zotero notes include the reading date and personal ratings.
+
 ## Install
 
 ### Ask Codex to install it
@@ -28,7 +30,7 @@ Start a new session and attach a PDF, for example [Attention Is All You Need](ht
 $paper-reading Respond in English. I have 20 minutes. Assess this paper and explain which figure or table I should study first. Wait before writing a report.
 ```
 
-Expect a summary, a reading priority score out of five, and a choice of next steps. If Codex cannot find the skill, check for a duplicate nested `paper-reading` folder and restart the client.
+Expect a one-sentence TL;DR after the paper details, a summary, a reading priority score out of five, and a choice of next steps. If Codex cannot find the skill, check for a duplicate nested `paper-reading` folder and restart the client.
 
 <details>
 <summary><strong>Install manually, use one project, or try without installing</strong></summary>
@@ -71,6 +73,8 @@ When you send a new paper without further instructions, the agent assesses it an
 | Prepare for journal club | Write a short report comparing the baselines. | Markdown and PDF |
 | Audit the claims | Write a detailed report checking each ablation. | Markdown, PDF and an offline HTML poster |
 | Read independently | Only explain this symbol for now. | Answers as you go, with an optional report later |
+
+The main text usually spans 4–6 pages for a short report (maximum 8) and 12–15 for an in-depth report (maximum 20). Paper details, discussion and references are counted separately. For a survey, the short report covers the literature, synthesizes findings and identifies evidence gaps.
 
 Choose the conversational overview immediately after the initial assessment. During discussion, try “Grill me on the experimental design, one question at a time.” To resume later, ask to save open questions and research ideas, then provide the paper and the notes folder in your next session.
 

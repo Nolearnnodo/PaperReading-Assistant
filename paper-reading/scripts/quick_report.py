@@ -12,7 +12,7 @@ import tempfile
 import time
 from tempfile import TemporaryDirectory
 from report_schema import SCREENSHOT, blocks, outline, templates, validate
-from report_pdf import render
+from report_pdf import render, page_budget
 
 QUICK = ("Quick_Reading.md", "Quick_Reading.pdf")
 DEEP = ("Deep_Reading.md", "Deep_Reading.pdf", "Deep_Reading.html")
@@ -138,10 +138,14 @@ def check_embedded(pdf, expected):
             raise ValueError("导出的 PDF 未完整嵌入原文截图，停止发布")
 
 
-def replace_file(src, dst):
+def replace_file(src, dst, *, create_only=False):
     """Retry transient Windows sharing violations, including during rollback."""
     for delay in (0.06, 0.18, 0.4, None):
         try:
+            if create_only:
+                if occupied(dst):
+                    raise FileExistsError(dst)
+                return src.rename(dst)
             return os.replace(src, dst)
         except PermissionError as exc:
             if delay is None or getattr(exc, "winerror", None) not in (5, 32, 33):
@@ -192,6 +196,15 @@ def archive_name(name):
     return name
 
 
+def checked_stats(stats, pages):
+    # Test and third-party renderers may not provide a shipout log.
+    if not isinstance(stats, dict) or "body_span" not in stats:
+        return {"body_pages": "未核验"}
+    if stats["body_span"][1] > pages:
+        raise ValueError("正文页码超出 PDF 实际总页数，停止交付")
+    return stats
+
+
 def build(source, draft, *, folder=None, existing=False, export_root=None, archive=False, renderer=render, poster=None):
     if sum((bool(archive), bool(existing), export_root is not None)) != 1:
         raise ValueError("指定唯一的归档、已有目录或仅导出模式")
@@ -238,9 +251,10 @@ def build(source, draft, *, folder=None, existing=False, export_root=None, archi
         md.write_text(text, encoding="utf8")
         pdf = bundle / names[1]
         screenshots = check_screenshots(text, bundle, source)
-        renderer(text, work, pdf)
+        stats = renderer(text, work, pdf)
         check_embedded(pdf, screenshots)
         pages = verify(text, bundle, names)
+        stats = checked_stats(stats, pages)
         checksum = digest(pdf)
         if digest(source) != original:
             raise ValueError("原文在生成期间发生变化，停止归档")
@@ -275,7 +289,7 @@ def build(source, draft, *, folder=None, existing=False, export_root=None, archi
         else:
             if occupied(target):
                 raise FileExistsError(target)
-            bundle.rename(target)
+            replace_file(bundle, target, create_only=True)
             verify(text, target, names)
             if digest(target / pdf.name) != checksum or any(digest(target / p) != h for p, h in images.items()):
                 raise ValueError("PDF 或图片校验失败，原件未移动")
@@ -293,7 +307,7 @@ def build(source, draft, *, folder=None, existing=False, export_root=None, archi
             if digest(final) != original:
                 raise ValueError("移动后原件校验失败，请检查 " + str(final))
             source = final
-    return {"characters": count, "pages": pages, "folder": str(target), "original": str(source)}
+    return {**stats, "characters": count, "pages": pages, "folder": str(target), "original": str(source)}
 
 
 def update(source, draft, target, *, confirmed=False, renderer=render, poster=None, upgrade=False, localize=False):
@@ -358,9 +372,10 @@ def update(source, draft, target, *, confirmed=False, renderer=render, poster=No
         (bundle / names[0]).write_text(new, encoding="utf8")
         make_poster(new, poster, bundle)
         screenshots = check_screenshots(new, bundle, source)
-        renderer(new, work, bundle / names[1])
+        stats = renderer(new, work, bundle / names[1])
         check_embedded(bundle / names[1], screenshots)
         pages = verify(new, bundle, names)
+        stats = checked_stats(stats, pages)
         if upgrade:
             # Do not modify any existing assets while converting.
             for image in new_images & old_images:
@@ -419,8 +434,28 @@ def update(source, draft, target, *, confirmed=False, renderer=render, poster=No
             shutil.rmtree(backup)
             raise
         shutil.rmtree(backup)
-    return {"characters": count, "pages": pages, "folder": str(target),
+    return {**stats, "characters": count, "pages": pages, "folder": str(target),
             "original": str(source), "updated": True}
+
+
+def preflight(text, deep):
+    last, low, high, limit = page_budget(deep)
+    chapters = {}
+    current = 0
+    for tag, value in blocks(text):
+        if tag == "heading" and value.startswith("## "):
+            current = int(value.split()[1].rstrip("."))
+            if 1 <= current <= last:
+                chapters[current] = {"figures": 0, "table_rows": 0, "formulas": 0, "paragraphs": 0}
+        if current not in chapters:
+            continue
+        info = chapters[current]
+        if tag == "table":
+            info["table_rows"] += len(value)
+        elif tag in ("figure", "formula", "text"):
+            info[{"figure": "figures", "formula": "formulas", "text": "paragraphs"}[tag]] += 1
+    return {"body_pages": "未核验", "target_pages": [low, high], "max_pages": limit,
+            "layout_inputs": chapters}
 
 
 def main(deep=False):
@@ -429,6 +464,8 @@ def main(deep=False):
     t = sub.add_parser("template")
     t.add_argument("type", help="Methodology, Survey, Benchmark, Dataset, System, Theory, Empirical Study, Position Paper")
     t.add_argument("draft", type=Path)
+    if not deep:
+        t.add_argument("--symbols", action="store_true", help="加入 2.6 公式说明和符号表")
     check = sub.add_parser("check")
     check.add_argument("draft", type=Path)
     check.add_argument("--source", type=Path, help="verify screenshot pixels against the paper PDF")
@@ -468,7 +505,7 @@ def main(deep=False):
         if not kind:
             parser.error("未知论文类型")
         with args.draft.open("x", encoding="utf8") as f:
-            f.write(deep_outline(kind, args.mode, args.discussion, args.direction) if deep else outline(kind))
+            f.write(deep_outline(kind, args.mode, args.discussion, args.direction) if deep else outline(kind, symbols=args.symbols))
         if deep:
             with poster.open("x", encoding="utf8") as f:
                 json.dump(poster_template(), f, ensure_ascii=False, indent=2)
@@ -478,6 +515,7 @@ def main(deep=False):
         if deep:
             generate(text, poster, args.draft.parent)
         shots = check_screenshots(text, args.draft.parent, args.source)
+        print(preflight(text, deep))
         print("characters:", count, "screenshots:", len(shots), "source checked:", bool(args.source))
     elif args.command == "update":
         print(update(args.source, args.draft, args.report_dir, confirmed=args.confirmed,

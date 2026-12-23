@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | Codex | 将整个目录放在项目根下的 `.agents/skills/paper-reading/`，可用 `$paper-reading` 加阅读请求。 | 让客户端列出可用技能并核对来源，避免工作区同时存在两个同名版本。 |
 | ChatGPT | 若账号显示 Skills 的 Add 和 Upload from your computer，可按客户端要求上传只含 paper-reading 的安装材料。只上传技能目录，不附带个人配置。 | 等待扫描，确认可用后附 PDF 试读。不假定其可访问本机路径或工具。缺少上传入口时可在 Codex 项目使用。 |
-| Google Antigravity | 将目录放到工作区根目录下的 `.agents/skills/paper-reading/`，在同一工作区以自然语言调用。 | 确认项目技能已被发现，能按需打开 references 和 scripts。远程工作区需另核对文件可见性。 |
+| Google Antigravity | 全局安装放在 `~/.gemini/config/skills/paper-reading/`，仅当前项目使用时放在 `.agents/skills/paper-reading/`。二选一。 | 确认项目技能已被发现，能按需打开 references 和 scripts。远程工作区需另核对文件可见性。 |
 | DeepSeek Harness | 支持文件系统发现时，放入项目根下的 `.agents/skills/paper-reading/`。若使用 `.dsh/skills/paper-reading/`，不要同时安装两份。 | 从项目根启动，核对目录发现和工具加载能力，再请求阅读。若宿主没有相关能力，显式指向入口文件。 |
 
 **通用方式**。能读本地文件的客户端也可直接打开解压目录，发送“请按 paper-reading/SKILL.md 阅读本次提供的论文”。文档核查不等于各客户端实机验收。不同客户端的联网、执行、读写和生图能力分别判断。

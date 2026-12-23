@@ -120,7 +120,7 @@ def deep_outline(kind, mode, discussion=False, direction=False):
         elif n == "3.2":
             out.extend(["{待填}", "![原文截图（PDF 第 1 页，{待填}）。{待填}](assets/deep-source.png)"])
         elif n == "5.6":
-            out.append(table(CLAIMS, [["{待填}"] * 4]))
+            out.extend(f"**{label}**　{{待填}}" for label in CLAIMS)
         elif n == "6.4":
             out.extend("**" + key + "**　{待填}" for key in IDEA)
         elif n == "7." and not discussion:
@@ -150,6 +150,24 @@ def validate_ideas(rows):
             seen.append(m[1])
     if not seen or tuple(seen) != IDEA * (len(seen) // len(IDEA)):
         raise ValueError("每项研究想法需产生日期及完整九项分析")
+
+
+def validate_claims(rows):
+    labels = []
+    tables = 0
+    for tag, value in rows:
+        if tag == "table" and value[0] == CLAIMS:
+            if any(not all(row) for row in value[1:]):
+                raise ValueError("5.6 主张对照表有空项")
+            tables += 1
+        elif tag == "text":
+            match = re.match(r"^(?:- )?\*\*(" + "|".join(CLAIMS) + r")\*\*(.*)$", value)
+            if match:
+                if not match[2].strip(" ：:\t　"):
+                    raise ValueError("5.6 缺少内容：" + match[1])
+                labels.append(match[1])
+    if (not tables and not labels) or labels != CLAIMS * (len(labels) // 4):
+        raise ValueError("5.6 每组按顺序完整填写作者主张、原文证据、独立判断、主要缺口")
 
 
 def validate_deep(text):
@@ -201,8 +219,7 @@ def validate_deep(text):
     total = sum(minutes) - minutes[6]
     if min(minutes) < 0 or not 1 <= total <= 45 or not re.fullmatch(str(total)+r"\s*分钟", meta["预计阅读用时"]):
         raise ValueError("第 7 章时间另计，档案主体预计阅读用时应与导航一致且最多 45 分钟")
-    if not any(t == "table" and x[0] == CLAIMS and all(all(r) for r in x[1:]) for t,x in parts["5.6"]):
-        raise ValueError("需要完整的主张与证据对照表")
+    validate_claims(parts["5.6"])
     validate_ideas(parts["6.4"])
     discussions = [k for k in parts if k.startswith("7.") and k != "7."]
     if (not discussions and parts["7."] != [("text", EMPTY_DISCUSSION)]) or (discussions and parts["7."]):
@@ -226,7 +243,4 @@ def validate_deep(text):
             if not m or m[2] in urls or "example.org" in line or not line.removeprefix("- ")[m.end():].strip():
                 raise ValueError("参考文献须附不重复的论文链接和说明")
             urls.add(m[2])
-    size = measure(text, deep=True)
-    if not 1 <= size <= 18000:
-        raise ValueError(f"主体 {size} 字，讨论另计，主体不得超过 18000 字")
-    return size
+    return measure(text, deep=True)

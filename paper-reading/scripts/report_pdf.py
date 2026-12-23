@@ -27,6 +27,10 @@ PREAMBLE = r"""
 \setlength{\emergencystretch}{3em}
 \raggedbottom
 \ctexset{section={format={\raggedright\Large\bfseries},beforeskip=12pt,afterskip=6pt}}
+\newcount\prphysical
+\AddToHook{shipout/before}{\global\advance\prphysical by 1}
+\newwrite\prpages
+\immediate\openout\prpages=main.prpages
 \begin{document}
 \color{ink}\fontsize{11}{17}\selectfont
 """
@@ -91,8 +95,44 @@ def table(rows):
     return "\n".join(out + [r"\bottomrule\end{longtable}\endgroup"])
 
 
+def page_budget(deep):
+    return (6, 12, 15, 20) if deep else (5, 4, 6, 8)
+
+
+def body_stats(records, deep):
+    """Use shipout numbers, independent of the cover, TOC and page counter resets."""
+    last, low, high, limit = page_budget(deep)
+    spans = {}
+    previous = 1
+    lines = iter(records.splitlines())
+    for n in range(1, last + 1):
+        pair = []
+        for marker in ("start", "end"):
+            line = next(lines, "").split()
+            if len(line) != 3 or line[:2] != [marker, str(n)] or not line[2].isdigit() or int(line[2]) < previous:
+                raise ValueError("正文分页记录缺失或顺序异常，页数未核验")
+            previous = int(line[2])
+            pair.append(previous)
+        spans[n] = pair
+    if next(lines, None) is not None:
+        raise ValueError("正文分页记录重复")
+    first, end = spans[1][0], spans[last][1]
+    count = end - first + 1
+    if count > limit:
+        raise ValueError(f"正文 {count} 页（PDF 第 {first}–{end} 页），超过 {limit} 页上限。"
+                         f"各章起止页 {spans}。请局部合并重复论述和次要图表后重新排版。")
+    return {"body_pages": count, "body_span": [first, end], "chapter_spans": spans,
+            "target_pages": [low, high], "max_pages": limit}
+
+
+def page_marker(marker, chapter):
+    # Deferred write is evaluated as the page is shipped, not when TeX reads the line.
+    return rf"\write\prpages{{{marker} {chapter} \the\prphysical}}"
+
+
 def render(text, work, pdf):
     deep = "## 0. " + MAIN[0] in text.splitlines()
+    chapter, last = 0, page_budget(deep)[0]
     style = PREAMBLE
     if deep:
         style = style.replace("快读报告", "精读报告").replace("QUICK READING", "DEEP READING")
@@ -115,10 +155,15 @@ def render(text, work, pdf):
             elif heading == "#":
                 out.append(r"{\raggedright\color{ink}\sffamily\bfseries\LARGE " + escape(label) + r"\par}")
             elif heading == "##":
+                if 1 <= chapter <= last:
+                    out.append(page_marker("end", chapter))
+                chapter = int(label.split(".")[0])
                 if not deep and label.startswith("1."):
                     out.append(r"\clearpage")
                 out.append((r"\Needspace{10\baselineskip}" if deep else r"\Needspace{5\baselineskip}") +
                            r"\section*{\color{sea}" + escape(label) + "}")
+                if 1 <= chapter <= last:
+                    out.append(page_marker("start", chapter))
                 if deep:
                     out.append(r"\addcontentsline{toc}{section}{" + escape(label.replace("｜"," / ")) + "}")
             else:
@@ -148,6 +193,12 @@ def render(text, work, pdf):
         elif tag == "formula":
             out.append(r"\begin{equation}" + math(x) + r"\end{equation}" if deep else r"\[" + math(x) + r"\]")
         elif tag == "text":
+            if deep and x.startswith("**独立判断**"):
+                out.append(r"\Needspace{5\baselineskip}")
+            if deep and x.startswith("**作者主张**"):
+                out.append(r"\Needspace{6\baselineskip}\par\medskip\noindent"
+                           r"\textcolor{sea}{\rule{3pt}{1em}}\enspace " + inline(x) + r"\par\nobreak")
+                continue
             if deep and x == "**阅读导航**":
                 out.append(r"\Needspace{24\baselineskip}")
             if deep and x.startswith(("**作者观点**", "**独立分析**", "**关键结论**")):
@@ -168,4 +219,6 @@ def render(text, work, pdf):
     issues = [s for s in log.splitlines() if "Missing character:" in s or "Overfull " in s]
     if issues:
         raise ValueError("检查缺字或越界：" + "\n".join(issues[:5]))
+    stats = body_stats(tex.with_suffix(".prpages").read_text(encoding="ascii"), deep)
     shutil.copyfile(tex.with_suffix(".pdf"), pdf)
+    return stats
